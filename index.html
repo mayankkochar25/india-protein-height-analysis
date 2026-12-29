@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>India’s Protein Gap and Adult Height — Data & Business Analysis</title>
+  <meta name="description" content="An editorial data analysis comparing India's protein supply, diet composition, child stunting, and adult height against 17 global peers using NCD-RisC, FAOSTAT, and NFHS-5 data." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">Data Brief &nbsp;/&nbsp; Nutrition Economics</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#global-scatter">Global View</a>
+        <a href="#protein-mix">Diet Mix</a>
+        <a href="#india-deep-dive">India Gap</a>
+        <a href="#recommendations">Policy</a>
+        <a href="#methodology">SQL &amp; Data</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Asymmetric Editorial Hero -->
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-main">
+        <h1 id="page-title">Why India stands shorter than its peers: a protein-quality diagnosis</h1>
+        <p class="deck">
+          Across 18 countries, it is not just how much protein people eat—it is how much comes from cereals versus dairy, eggs, meat, and fish. Inside India, wealth and rural–urban divides compound that gap.
+        </p>
+        <div class="byline">
+          <span>By <strong>Mayank Kochar</strong></span>
+          <span class="sep">|</span>
+          <span>Data &amp; Business Analyst Case Study</span>
+          <span class="sep">|</span>
+          <span>Sources: NCD-RisC, FAOSTAT, NFHS-5</span>
+        </div>
+      </div>
+      <aside class="hero-aside" aria-label="Headline benchmark">
+        <p class="aside-label">Key benchmark gap</p>
+        <p class="aside-figure" id="hero-gap-figure">— cm</p>
+        <p class="aside-caption">
+          Average adult male height difference between the Netherlands (183.8 cm) and India (166.5 cm), 19-year-old cohort.
+        </p>
+      </aside>
+    </section>
+
+    <!-- Hairline-separated Key Takeaway Strip -->
+    <section class="takeaway-strip" aria-label="Key summary metrics">
+      <div class="takeaway-item">
+        <span class="takeaway-label">India avg. male height</span>
+        <span class="takeaway-value" id="kpi-india-height">—</span>
+        <span class="takeaway-note" id="kpi-india-rank">Loading rank…</span>
+      </div>
+      <div class="takeaway-item">
+        <span class="takeaway-label">Total protein supply</span>
+        <span class="takeaway-value" id="kpi-india-protein">—</span>
+        <span class="takeaway-note" id="kpi-protein-vs-global">vs. global sample</span>
+      </div>
+      <div class="takeaway-item">
+        <span class="takeaway-label">Cereal protein share</span>
+        <span class="takeaway-value" id="kpi-cereal-share">—</span>
+        <span class="takeaway-note" id="kpi-animal-share">vs. animal &amp; dairy</span>
+      </div>
+      <div class="takeaway-item">
+        <span class="takeaway-label">Under-5 stunting (NFHS-5)</span>
+        <span class="takeaway-value" id="kpi-stunting">—</span>
+        <span class="takeaway-note" id="kpi-stunting-gap">poorest vs. richest gap</span>
+      </div>
+    </section>
+
+    <!-- Section 1: Global Scatter Plot -->
+    <section id="global-scatter" class="story-section">
+      <div class="section-head">
+        <h2>Global comparison: protein quality tracks adult stature</h2>
+        <p class="section-lead">
+          Total protein supply correlates positively with adult height, but protein <em>composition</em>—specifically the share coming from dairy, eggs, meat, and fish—explains the clustering far more sharply.
+        </p>
+      </div>
+
+      <div class="controls-bar" role="region" aria-label="Scatter plot controls">
+        <div class="control-group">
+          <span class="control-label">X-axis metric</span>
+          <div class="segmented" role="group" aria-label="Select protein metric">
+            <button type="button" class="seg-btn active" data-x="animal_dairy_share_pct">Animal &amp; dairy %</button>
+            <button type="button" class="seg-btn" data-x="total_protein_g_day">Total protein (g/day)</button>
+            <button type="button" class="seg-btn" data-x="cereals_share_pct">Cereal share %</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Height</span>
+          <div class="segmented" role="group" aria-label="Select sex for adult height">
+            <button type="button" class="seg-btn active" data-y="male_height_cm">Male</button>
+            <button type="button" class="seg-btn" data-y="female_height_cm">Female</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label" for="region-filter">Region</label>
+          <select id="region-filter" class="select-input">
+            <option value="ALL">All regions (n=18)</option>
+          </select>
+        </div>
+
+        <div class="corr-readout" id="corr-readout" aria-live="polite">
+          Pearson r: <strong>—</strong> &nbsp;|&nbsp; Spearman ρ: <strong>—</strong>
+        </div>
+      </div>
+
+      <figure class="chart-frame">
+        <figcaption class="chart-title">
+          <span id="scatter-title">Animal &amp; dairy protein share vs. average adult male height</span>
+          <span class="chart-subtitle" id="scatter-subtitle">India highlighted in terracotta; hover any point for full diet breakdown.</span>
+        </figcaption>
+        <div class="canvas-wrap canvas-tall">
+          <canvas id="scatterChart" aria-label="Interactive scatter plot of protein metrics versus adult height"></canvas>
+        </div>
+        <p class="chart-source">
+          Source: NCD-RisC (2019, 19-year-old cohort) and FAOSTAT Food Balance Sheets (2021). Note: FAOSTAT reflects gross food supply rather than household intake.
+        </p>
+      </figure>
+    </section>
+
+    <!-- Section 2: Stacked Horizontal Bar Chart -->
+    <section id="protein-mix" class="story-section">
+      <div class="section-head">
+        <h2>Where protein comes from: cereal dependency in India</h2>
+        <p class="section-lead">
+          More than half of India’s daily protein supply originates from cereals (rice and wheat). Compare India head-to-head with South Asian neighbors, East Asian peers, and high-income benchmarks.
+        </p>
+      </div>
+
+      <div class="controls-bar" role="region" aria-label="Composition chart controls">
+        <div class="control-group">
+          <span class="control-label">Quick peer set</span>
+          <div class="segmented" role="group" aria-label="Select country preset">
+            <button type="button" class="seg-btn active" data-preset="global">India vs. Peers</button>
+            <button type="button" class="seg-btn" data-preset="south_asia">South Asia</button>
+            <button type="button" class="seg-btn" data-preset="east_asia">East Asia</button>
+            <button type="button" class="seg-btn" data-preset="top_tall">Tallest 5 + India</button>
+          </div>
+        </div>
+      </div>
+
+      <figure class="chart-frame">
+        <figcaption class="chart-title">
+          <span>Protein source breakdown (% of total daily supply)</span>
+          <span class="chart-subtitle">Sorted by cereal share; bars sum to 100% including roots, vegetables, nuts, and oilcrops ("Other").</span>
+        </figcaption>
+        <div class="canvas-wrap canvas-bar">
+          <canvas id="mixChart" aria-label="Stacked horizontal bar chart of protein source composition by country"></canvas>
+        </div>
+        <p class="chart-source">
+          Source: Analytical composition grounded in FAOSTAT Food Balance Sheets (2021). Cereals are lower in lysine and overall bioavailability than dairy, eggs, and meat.
+        </p>
+      </figure>
+    </section>
+
+    <!-- Section 3: India Deep-Dive -->
+    <section id="india-deep-dive" class="story-section">
+      <div class="section-head">
+        <h2>Inside India: wealth and rural–urban gaps</h2>
+        <p class="section-lead">
+          National averages mask sharp internal inequality. Households in the richest quintile consume roughly 56% more protein per day than the poorest—and experience less than half the child stunting rate.
+        </p>
+      </div>
+
+      <div class="two-col-grid">
+        <figure class="chart-frame">
+          <figcaption class="chart-title">
+            <span>Daily protein intake vs. stunting by wealth quintile</span>
+            <span class="chart-subtitle">Estimated intake (g/day, bars) and NFHS-5 under-5 stunting (%, line).</span>
+          </figcaption>
+          <div class="canvas-wrap canvas-mid">
+            <canvas id="quintileChart" aria-label="Bar and line chart of Indian protein intake and stunting by wealth quintile"></canvas>
+          </div>
+          <p class="chart-source">
+            Source: Stunting from NFHS-5 (2019–21); quintile protein intakes are NSS-pattern estimates flagged in data_dictionary.md.
+          </p>
+        </figure>
+
+        <figure class="chart-frame">
+          <figcaption class="chart-title">
+            <span>India under-5 stunting trajectory (NFHS-3 to NFHS-5)</span>
+            <span class="chart-subtitle">Steady decline since 2005–06, though progress slowed between 2015–16 and 2019–21.</span>
+          </figcaption>
+          <div class="canvas-wrap canvas-mid">
+            <canvas id="stuntingChart" aria-label="Line chart of India under-5 stunting rates from NFHS-3 to NFHS-5"></canvas>
+          </div>
+          <p class="chart-source">
+            Source: Official NFHS-3 (2005–06), NFHS-4 (2015–16), and NFHS-5 (2019–21) national fact sheets.
+          </p>
+        </figure>
+      </div>
+
+      <div class="callout-strip">
+        <div class="callout-item">
+          <p class="callout-kicker">Rural vs. Urban protein gap</p>
+          <p class="callout-text">
+            Urban Indians consume an estimated <strong id="callout-urban-gap">2.4 g/day</strong> more protein than rural Indians, with <strong>8.6 pp</strong> higher animal/dairy share and <strong id="callout-rural-stunting">7.2 pp</strong> lower under-5 stunting.
+          </p>
+        </div>
+        <div class="callout-item">
+          <p class="callout-kicker">Wealth disparity ratio</p>
+          <p class="callout-text">
+            Richest quintile (Q5) households consume <strong id="callout-q-protein">1.56×</strong> the daily protein of the poorest (Q1), while Q1 faces <strong id="callout-q-stunting">2.02×</strong> the stunting burden (46.3% vs. 22.9%).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Policy & Nutrition Recommendations -->
+    <section id="recommendations" class="story-section">
+      <div class="section-head">
+        <h2>Three data-backed policy recommendations</h2>
+        <p class="section-lead">
+          Closing India’s height and stunting gap requires shifting public nutrition programs from calorie sufficiency toward bioavailable protein density.
+        </p>
+      </div>
+
+      <div class="rec-grid">
+        <article class="rec-col">
+          <h3>Diversify PDS beyond rice and wheat</h3>
+          <p>
+            Public Distribution System rations heavily reinforce India’s 54%+ cereal protein share. Piloting subsidized dal (pulses), fortified oil, and state-level milk/egg vouchers for Q1–Q2 households directly lowers the cost per gram of complete protein.
+          </p>
+        </article>
+        <article class="rec-col">
+          <h3>Standardize eggs &amp; milk in school meals</h3>
+          <p>
+            PM POSHAN (Mid-Day Meal) and Anganwadi ICDS centers already reach the highest-risk age windows. Guaranteeing 3–5 eggs per week (or fortified milk/soy equivalents) narrows early-childhood amino acid gaps that drive stunting.
+          </p>
+        </article>
+        <article class="rec-col">
+          <h3>Target high-stunting rural districts</h3>
+          <p>
+            With rural stunting 7.2 percentage points above urban rates, combining maternal protein supplementation with WASH and sanitation investments yields higher marginal height gains than uniform national calorie subsidies.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 5: Methodology, SQL & Summary Table -->
+    <section id="methodology" class="story-section">
+      <div class="section-head">
+        <h2>Methodology, SQL queries &amp; source data</h2>
+        <p class="section-lead">
+          Every metric displayed above is generated by <code>analysis.py</code> from the raw CSVs and exported to <code>data/summary_metrics.json</code>, matching the logic in <code>analysis.sql</code>.
+        </p>
+      </div>
+
+      <details class="sql-drawer">
+        <summary>Inspect key SQL queries (from <code>analysis.sql</code>)</summary>
+        <div class="sql-blocks" id="sql-blocks">
+          <!-- Populated by app.js -->
+        </div>
+      </details>
+
+      <div class="table-controls">
+        <label class="sr-only" for="table-search">Search countries or regions</label>
+        <input id="table-search" type="search" class="search-input" placeholder="Search country, region, or diet tier…" />
+        <span class="table-count" id="table-count">Showing 18 of 18 countries</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table" id="country-table">
+          <thead>
+            <tr>
+              <th data-sort="country">Country</th>
+              <th data-sort="region">Region</th>
+              <th data-sort="male_height_cm" class="num">Male cm</th>
+              <th data-sort="female_height_cm" class="num">Female cm</th>
+              <th data-sort="total_protein_g_day" class="num">Protein g</th>
+              <th data-sort="cereals_share_pct" class="num">Cereal %</th>
+              <th data-sort="animal_dairy_share_pct" class="num">Animal+Dairy %</th>
+              <th data-sort="stunting_under5_pct" class="num">Stunting %</th>
+              <th data-sort="protein_tier">Diet tier</th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <!-- Populated by app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        Built by <strong>Mayank Kochar</strong> &mdash; Data &amp; Business Analyst Portfolio Project.
+        Zero-build static site powered by Chart.js and vanilla JS.
+      </p>
+      <p class="footer-links">
+        <a href="data/data_dictionary.md">Data Dictionary</a>
+        <a href="analysis.sql">analysis.sql</a>
+        <a href="analysis.py">analysis.py</a>
+        <a href="README.md">Case Study Memo</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
