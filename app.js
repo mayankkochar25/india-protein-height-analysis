@@ -536,7 +536,7 @@ function bindEvents() {
 
 async function init() {
   try {
-    const res = await fetch("data/summary_metrics.json");
+    const res = await fetch("data/summary_metrics.json?v=2", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     APP_DATA = await res.json();
     populateKPIs(APP_DATA);
