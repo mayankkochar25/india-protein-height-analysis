@@ -7,6 +7,7 @@ Pearson/Spearman correlations, and exports data/summary_metrics.json.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 import pandas as pd
 
@@ -125,6 +126,16 @@ def compute_benchmarks(df: pd.DataFrame) -> list[dict]:
     return rows
 
 
+def sanitize_for_json(obj):
+    if isinstance(obj, float) and (math.isnan(obj) or math.isinf(obj)):
+        return None
+    if isinstance(obj, dict):
+        return {k: sanitize_for_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [sanitize_for_json(v) for v in obj]
+    return obj
+
+
 def main() -> None:
     countries, india_gap = load_and_validate()
     ind = countries.loc[countries["iso3"] == "IND"].iloc[0]
@@ -198,7 +209,10 @@ def main() -> None:
         "countries": countries.sort_values("male_height_cm", ascending=False).to_dict(orient="records"),
     }
 
-    OUTPUT_JSON.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    OUTPUT_JSON.write_text(
+        json.dumps(sanitize_for_json(summary), indent=2, allow_nan=False),
+        encoding="utf-8",
+    )
 
     print("=== Validation Passed ===")
     print(f"Countries loaded: {len(countries)} | Missing core values: 0 | Share sums within +/-0.2pp")
